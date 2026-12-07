@@ -1,0 +1,49 @@
+{
+  "name": "@cirvalen/bom-kit",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI and ESM library to clean, deduplicate, and validate KiCad, Altium, and Excel electronic component Bills of Materials (BOM), flag generic schematic values, estimate SMD reel/tray SPQ, and generate multi-channel stock lookup links.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "bin": {
+    "bom-kit": "./bin/bom-kit.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "bom",
+    "electronic-components",
+    "kicad",
+    "altium",
+    "pcb",
+    "hardware-engineering",
+    "mpn",
+    "semiconductors",
+    "spq",
+    "supply-chain",
+    "cirvalen"
+  ],
+  "homepage": "https://cirvalen.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cirvalen/bom-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cirvalen/bom-kit/issues"
+  },
+  "author": "Cirvalen Components <contact@cirvalen.com> (https://cirvalen.com)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

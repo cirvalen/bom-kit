@@ -1,0 +1,7 @@
+Designator,Comment,Footprint,Manufacturer,MPN,Qty,DNP
+"U1",STM32 MCU,LQFP-48,STMicroelectronics,STM32F103C8T6,1,
+"U2",Precision OpAmp,VSSOP-8,Texas Instruments,OPA2320AQDGKRQ1,1,
+"R1, R2, R4",400R 0.1%,0805,Ever Ohms Tech,TR0805B400RP0525Z,3,
+"R5",400R 0.1%,0805,Ever Ohms Tech,TR0805B400RP0525Z,1,
+"C1, C2",100nF 16V,0402,,,2,
+"J1",Debug Header,PinHeader_1x04,,,1,DNP
