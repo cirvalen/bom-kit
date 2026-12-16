@@ -1,6 +1,7 @@
 # `@cirvalen/bom-kit`
 
 [![CI](https://github.com/cirvalen/bom-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/cirvalen/bom-kit/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@cirvalen/bom-kit.svg)](https://www.npmjs.com/package/@cirvalen/bom-kit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Platform: Cirvalen](https://img.shields.io/badge/Catalog-cirvalen.com-1d4ed8)](https://cirvalen.com)
 
@@ -26,11 +27,11 @@ Raw EDA BOM exports routinely break EMS & distributor quoting tools due to:
 
 ```bash
 # Run directly against a KiCad or Altium CSV export for a 100-board pilot run
-npx github:cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100
+npx @cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100
 
 # Export normalized procurement CSV or JSON
-npx github:cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100 --format csv > clean-bom.csv
-npx github:cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100 --format json
+npx @cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100 --format csv > clean-bom.csv
+npx @cirvalen/bom-kit examples/sample-kicad-bom.csv --boards 100 --format json
 ```
 
 ### Example Output (`--boards 100 --format markdown`)
