@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KiCad &amp; Altium BOM Cleaner, MPN Normalizer &amp; SPQ Calculator — @cirvalen/bom-kit</title>
+  <meta name="description" content="Free zero-upload browser tool &amp; open-source CLI to clean, deduplicate, and validate KiCad, Altium, EasyEDA, and Excel electronic component BOMs, flag DNP/generic values, and estimate SMD reel/tray SPQ." />
+  <link rel="canonical" href="https://cirvalen.github.io/bom-kit/" />
+  <meta property="og:title" content="KiCad &amp; Altium BOM Cleaner &amp; SPQ Calculator — @cirvalen/bom-kit" />
+  <meta property="og:description" content="Clean fragmented PCB designators, catch unassigned passive values, filter DNP rows, and calculate production reel/tray SPQ locally in your browser." />
+  <meta property="og:url" content="https://cirvalen.github.io/bom-kit/" />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "@cirvalen/bom-kit — Electronic BOM Cleaner & SPQ Calculator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web, macOS, Linux, Windows",
+    "url": "https://cirvalen.github.io/bom-kit/",
+    "codeRepository": "https://github.com/cirvalen/bom-kit",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "Cirvalen Components",
+      "legalName": "VELA TECHNOLOGY (HONG KONG) CO., LIMITED",
+      "url": "https://cirvalen.com"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --navy: #0f172a;
+      --slate: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+      --green: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.55;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .topbar {
+      background: var(--navy);
+      color: #f8fafc;
+      padding: 13px 24px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+    .brand-badge {
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13.5px;
+    }
+    .nav-links a { color: #cbd5e1; font-weight: 500; }
+    .nav-links a:hover { color: #ffffff; text-decoration: none; }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+    }
+    .hero {
+      margin-bottom: 24px;
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      background: var(--blue-soft);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      max-width: 840px;
+      color: var(--slate);
+      font-size: 15.5px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .controls-left, .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate);
+    }
+    input[type="number"] {
+      width: 96px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    textarea {
+      width: 100%;
+      min-height: 176px;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--navy);
+      background: #fcfdff;
+      resize: vertical;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--navy);
+      transition: all 120ms ease;
+    }
+    .btn:hover { background: #f1f5f9; text-decoration: none; }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--blue-hover); color: #ffffff; }
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
+    .stat-box small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .stat-box strong {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 2px solid var(--border);
+      color: var(--slate);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mpn-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 13px;
+    }
+    .desig {
+      max-width: 220px;
+      color: var(--muted);
+      font-size: 12px;
+      word-break: break-word;
+    }
+    .warn-box {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      font-size: 13px;
+    }
+    .warn-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 26px;
+    }
+    .docs-card h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+    .docs-card p, .docs-card li {
+      font-size: 13.5px;
+      color: var(--slate);
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+    footer {
+      margin-top: 44px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>@cirvalen/bom-kit</span>
+        <span class="brand-badge">MIT Open Source</span>
+      </div>
+      <nav class="nav-links" aria-label="Engineering links">
+        <a href="https://cirvalen.github.io/">Engineering Hub</a>
+        <a href="https://github.com/cirvalen/bom-kit">GitHub Repo</a>
+        <a href="https://cirvalen.com/">Component Search</a>
+        <a href="https://cirvalen.com/quote-cart">Multi-Line BOM Pricing</a>
+        <a href="https://cirvalen.com/market-pulse">Market Pulse Index</a>
+        <a href="https://cirvalen.com/quality">HK 4K/X-Ray QC</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="kicker">Zero-Upload Browser &amp; CLI Engineering Utility</span>
+      <h1>KiCad, Altium &amp; Excel BOM Cleaner + Reel/Tray SPQ Calculator</h1>
+      <p class="subtitle">
+        Consolidate fragmented schematic designators, strip <code>DNP</code> / <code>DNI</code> rows, flag generic passive values missing an orderable Manufacturer Part Number (MPN), estimate factory Tape &amp; Reel / Tray SPQ, and check live multi-channel stock &amp; USD volume pricing on <a href="https://cirvalen.com/">Cirvalen Components</a>. Runs 100% locally in your browser.
+      </p>
+    </section>
+
+    <div class="grid">
+      <section class="card" aria-label="BOM Input">
+        <div class="controls-row">
+          <div class="controls-left">
+            <label for="boardQty">Production Build Qty (PCBs):</label>
+            <input id="boardQty" type="number" min="1" max="1000000" value="100" />
+            <label class="btn" for="csvFileInput">Upload CSV / TSV</label>
+            <input id="csvFileInput" type="file" accept=".csv,.tsv,.txt" style="display:none" />
+            <button id="loadSampleBtn" type="button" class="btn">Reset Sample KiCad BOM</button>
+          </div>
+          <div class="controls-right">
+            <button id="downloadCsvBtn" type="button" class="btn">Export Clean CSV</button>
+            <button id="copyMdBtn" type="button" class="btn">Copy Markdown Table</button>
+            <a class="btn btn-primary" href="https://cirvalen.com/quote-cart">Upload Full BOM for Live USD Quote ↗</a>
+          </div>
+        </div>
+        <textarea id="bomInput" spellcheck="false" aria-label="Raw CSV or TSV BOM text"></textarea>
+      </section>
+
+      <section class="card" aria-label="Normalized Production BOM Output">
+        <div class="stats-bar">
+          <div class="stat-box">
+            <small>Unique Orderable MPNs</small>
+            <strong id="statMpns">5</strong>
+          </div>
+          <div class="stat-box">
+            <small>Total Component Placements</small>
+            <strong id="statPlacements">1,000</strong>
+          </div>
+          <div class="stat-box">
+            <small>Filtered DNP / DNI Rows</small>
+            <strong id="statDnp">1</strong>
+          </div>
+          <div class="stat-box">
+            <small>Unassigned Value Warnings</small>
+            <strong id="statWarnings">1</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>MPN</th>
+                <th>Manufacturer</th>
+                <th>Footprint</th>
+                <th>Consolidated Designators</th>
+                <th class="num">Qty / PCB</th>
+                <th class="num">Total Order Qty</th>
+                <th class="num">Est. Factory SPQ</th>
+                <th class="num">Reels / Trays</th>
+                <th>Live Availability &amp; Datasheet</th>
+              </tr>
+            </thead>
+            <tbody id="bomTableBody">
+              <tr>
+                <td><span class="mpn-code">STM32F405RGT6</span></td>
+                <td>STMicroelectronics</td>
+                <td>LQFP-64</td>
+                <td class="desig">U1</td>
+                <td class="num">1</td>
+                <td class="num"><strong>100</strong></td>
+                <td class="num">250</td>
+                <td class="num">0.4</td>
+                <td><a href="https://cirvalen.com/parts/stmicroelectronics/STM32F405RGT6">Live Stock &amp; PDF ↗</a></td>
+              </tr>
+              <tr>
+                <td><span class="mpn-code">BQ24305DSGR</span></td>
+                <td>Texas Instruments</td>
+                <td>WSON-8</td>
+                <td class="desig">U2</td>
+                <td class="num">1</td>
+                <td class="num"><strong>100</strong></td>
+                <td class="num">3,000</td>
+                <td class="num">0.03</td>
+                <td><a href="https://cirvalen.com/parts/texas-instruments/BQ24305DSGR">Live Stock &amp; PDF ↗</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="warningsContainer" class="warn-box" style="display:none">
+          <strong>Engineering DFM / Procurement Warnings:</strong>
+          <ul id="warningsList"></ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="docs-grid" aria-label="CLI Usage and Sourcing Resources">
+      <article class="card docs-card">
+        <h2>Run in CI/CD or Terminal (`npx`)</h2>
+        <p>Validate KiCad or Altium BOM exports automatically in GitHub Actions before releasing fabrication packages to EMS partners:</p>
+        <pre><code>npx github:cirvalen/bom-kit bom.csv --boards 250
+npx github:cirvalen/bom-kit bom.csv --boards 250 --format csv &gt; clean.csv</code></pre>
+      </article>
+
+      <article class="card docs-card">
+        <h2>Multi-Channel Component Aggregation</h2>
+        <p>Compare live inventory, cut-tape/reel MOQ, and USD volume price breaks across <strong>640,000+ indexed electronic components</strong> and <strong>1,800+ manufacturers</strong>:</p>
+        <ul>
+          <li><a href="https://cirvalen.com/search?category=semiconductors">Semiconductors, MCUs, FPGAs &amp; Data Converters</a></li>
+          <li><a href="https://cirvalen.com/search?category=power">Power Management ICs, MOSFETs &amp; Circuit Protection</a></li>
+          <li><a href="https://cirvalen.com/search?category=passives">MLCC Capacitors, Precision Resistors &amp; Inductors</a></li>
+          <li><a href="https://cirvalen.com/manufacturers">A–Z Original Component Manufacturers Directory</a></li>
+        </ul>
+      </article>
+
+      <article class="card docs-card">
+        <h2>Pre-Shipment Anti-Counterfeit Inspection</h2>
+        <p>Every consolidated BOM order fulfilled through Cirvalen’s D-U-N-S® verified Hong Kong hub undergoes documented incoming inspection prior to dispatch:</p>
+        <ul>
+          <li><a href="https://cirvalen.com/quality">IDEA-STD-1010-B 4K Stereo Optical Microscopy &amp; MIL-STD-883 X-Ray QC</a></li>
+          <li><a href="https://cirvalen.com/market-pulse">Weekly &amp; Monthly Semiconductor Price &amp; Stock Index</a></li>
+          <li><a href="https://cirvalen.com/vendor-dossier">Corporate Compliance &amp; Vendor Onboarding Dossier</a></li>
+        </ul>
+      </article>
+    </section>
+
+    <footer>
+      <div>
+        MIT Licensed Open-Source Hardware Tooling by <a href="https://cirvalen.com/">Cirvalen Components</a> (VELA TECHNOLOGY (HONG KONG) CO., LIMITED · D-U-N-S® 37-442-0260).
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/cirvalen/bom-kit">Source Code</a>
+        <a href="https://cirvalen.com/quote-cart">Online BOM Quoting</a>
+        <a href="https://cirvalen.com/company">About Cirvalen</a>
+        <a href="https://cirvalen.com/llms.txt">llms.txt</a>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { parseAndCleanBom, formatBomCleanCsv, formatBomMarkdownTable } from './bom-kit.mjs';
+
+    const SAMPLE_BOM = [
+      'Designator,Value,Footprint,Manufacturer,MPN,Qty,DNP',
+      '"U1","STM32F405RGT6","LQFP-64","STMicroelectronics","STM32F405RGT6",1,',
+      '"U2","BQ24305DSGR","WSON-8","Texas Instruments","BQ24305DSGR",1,',
+      '"U3","OPA2320AQDGKRQ1","VSSOP-8","Texas Instruments","OPA2320AQDGKRQ1",1,',
+      '"F1","1500V 128A High-Speed Fuse","Flush-End","Mersen","A15QS-1500-128",1,',
+      '"C1, C2, C3","100nF 16V","0603","Murata","GRM188R71C104KA01D",3,',
+      '"C4, C5","100nF 16V","0603","Murata","GRM188R71C104KA01D",2,',
+      '"R1, R2","10K 1%","0402","","",2,',
+      '"J3","SWD_DEBUG_HEADER","PinHeader_2x05","","FTSH-105-01-L-DV-K",1,DNP'
+    ].join('\n');
+
+    const bomInput = document.getElementById('bomInput');
+    const boardQty = document.getElementById('boardQty');
+    const tbody = document.getElementById('bomTableBody');
+    const warningsContainer = document.getElementById('warningsContainer');
+    const warningsList = document.getElementById('warningsList');
+
+    let latestParsed = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      const boards = Math.max(1, Number(boardQty.value) || 1);
+      const parsed = parseAndCleanBom(bomInput.value, { boardMultiplier: boards });
+      latestParsed = parsed;
+
+      document.getElementById('statMpns').textContent = parsed.summary.totalUniqueMpns.toLocaleString('en-US');
+      document.getElementById('statPlacements').textContent = parsed.summary.totalComponentPlacements.toLocaleString('en-US');
+      document.getElementById('statDnp').textContent = parsed.summary.dnpCount.toLocaleString('en-US');
+      document.getElementById('statWarnings').textContent = parsed.summary.warningCount.toLocaleString('en-US');
+
+      if (!parsed.lines.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:22px;">Paste a CSV or TSV BOM above to normalize part numbers and calculate production SPQ.</td></tr>';
+      } else {
+        tbody.innerHTML = parsed.lines.map((line) => `
+          <tr>
+            <td><span class="mpn-code">${escapeHtml(line.mpn)}</span></td>
+            <td>${escapeHtml(line.manufacturer || '—')}</td>
+            <td>${escapeHtml(line.footprint || '—')}</td>
+            <td class="desig">${escapeHtml(line.designators.join(', ') || '—')}</td>
+            <td class="num">${line.qtyPerBoard.toLocaleString('en-US')}</td>
+            <td class="num"><strong>${line.totalOrderQty.toLocaleString('en-US')}</strong></td>
+            <td class="num">${line.estimatedSpq.toLocaleString('en-US')}</td>
+            <td class="num">${line.recommendedReels}</td>
+            <td><a href="${escapeHtml(line.lookupUrl)}" target="_blank" rel="noopener">Check Stock &amp; Price ↗</a></td>
+          </tr>
+        `).join('');
+      }
+
+      if (parsed.warnings.length > 0) {
+        warningsContainer.style.display = 'block';
+        warningsList.innerHTML = parsed.warnings
+          .map((w) => `<li><strong>Line ${w.lineNumber}</strong> (${escapeHtml(w.designators)}): ${escapeHtml(w.reason)}</li>`)
+          .join('');
+      } else {
+        warningsContainer.style.display = 'none';
+      }
+    }
+
+    bomInput.value = SAMPLE_BOM;
+    render();
+
+    bomInput.addEventListener('input', render);
+    boardQty.addEventListener('input', render);
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      bomInput.value = SAMPLE_BOM;
+      boardQty.value = '100';
+      render();
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        bomInput.value = String(reader.result || '');
+        render();
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+      if (!latestParsed) return;
+      const csv = formatBomCleanCsv(latestParsed);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `normalized-bom-${latestParsed.boards}pcs.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('copyMdBtn').addEventListener('click', async (e) => {
+      if (!latestParsed) return;
+      const md = formatBomMarkdownTable(latestParsed);
+      await navigator.clipboard.writeText(md);
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = 'Copied Markdown ✓';
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+  </script>
+</body>
+</html>

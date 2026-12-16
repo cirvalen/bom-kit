@@ -6,6 +6,8 @@
 
 Zero-dependency CLI and Node.js ESM toolkit maintained by **[Cirvalen Components](https://cirvalen.com)** to clean, deduplicate, and validate **KiCad, Altium Designer, Eagle, EasyEDA, and Excel** electronic component Bills of Materials (BOM) before EMS quoting or production kitting.
 
+- **Interactive Browser Playground (100% Client-Side)**: **[https://cirvalen.github.io/bom-kit/](https://cirvalen.github.io/bom-kit/)**
+
 ---
 
 ## Why `bom-kit`?
